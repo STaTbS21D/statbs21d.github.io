@@ -5,7 +5,7 @@
 //
 //   - Reads the parameters in the .gly header (++JSesh_page_direction, ++JSesh_page_orientation,
 //     ++JSesh_small_sign_centered, ++JSesh_line_skip, ...) and applies them when drawing.
-//   - Skips the Latin header and footer lines (those starting with +b or +i or +l).
+//   - Skips the Latin header and footer lines (those starting with +b or +i).
 //   - Downloads the JSesh-js library ONLY when the preview is opened, from `jseshBase`.
 //
 // Usage in the page (after loading this module):
@@ -15,7 +15,8 @@
 
 import { patchJsesh } from "./svgmeta-patch.js";
 import { attachSignHover, kindLabel, prepareSvg, readSigns } from "./sign-hover.js";
-import { svgFileText, svgToPng } from "./svg-export.js";
+import { svgToPng } from "./svg-export.js";
+import { exportSvg, provenanceFromGly } from "./svg-annotate.js";
 
 const config = {
   // Carpeta jsesh/ de JSesh-js 0.2.0 (jsesh.js + data/). Debe terminar en "/".
@@ -25,10 +26,12 @@ const config = {
   // PNG enlargement factor relative to the SVG size.
   pngScale: 2,
   // "Powered by" note shown at the bottom of the modal.
-  creditText: "JSesh-web 0.2.0",
-  creditUrl: "https://files.qenherkhopeshef.org/jsesh-web/0.2.0/",
+  creditText: "JSesh-web",
+  creditUrl: "https://jsesh.qenherkhopeshef.org/",
   // .gly lines starting with these prefixes (Latin header/footer text) are not drawn.
   skipPrefixes: ["+b", "+i", "+l"],
+  // Export structure: "group" (a <g> per sign, as in the proposal) or "flat" (a <path> per sign).
+  structure: "group",
 };
 
 export function configure(options = {}) {
@@ -45,8 +48,8 @@ export function configure(options = {}) {
 /**
  * Splits a .gly file into:
  *   properties : header parameters (++JSesh_xxx value +s)
- *   lines/mdc  : hieroglyphic text lines (without header or +b/+i/+l lines)
- *   skipped    : omitted lines (+b/+i/+l)
+ *   lines/mdc  : hieroglyphic text lines (without header or +b/+i lines)
+ *   skipped    : omitted lines (+b/+i)
  *   settings   : { direction: "rtl"|"ltr", orientation: "horizontal"|"vertical", centered: bool }
  */
 export function parseGly(text, skipPrefixes = config.skipPrefixes) {
@@ -131,20 +134,24 @@ const CSS = `
 .jsp-x:hover{opacity:1}
 .jsp-body{flex:1;min-height:120px;overflow:auto;padding:16px 18px;background:#fffdf8}
 .jsp-view svg{display:block;max-width:100%;height:auto;margin:0 auto;color:#000}
-.jsp-msg{padding:28px 8px;text-align:center;color:#3d8bfd;white-space:pre-wrap}
+.jsp-msg{padding:28px 8px;text-align:center;color:#4a4339;white-space:pre-wrap}
 .jsp-msg.err{color:#a3261c}
+.jsp-loader{display:inline-flex;align-items:center;gap:8px;font-size:.9rem;opacity:.8}
+.jsp-spinner{width:18px;height:18px;border:2px solid rgba(128,128,128,.3);border-top-color:#0d6efd;border-radius:50%;
+  animation:jsp-spin .8s linear infinite}
+@keyframes jsp-spin{to{transform:rotate(360deg)}}
 .jsp-info{padding:8px 18px;font-size:.82rem;opacity:.75;border-top:1px solid rgba(128,128,128,.25);min-height:2.4em}
 .jsp-foot{display:flex;flex-wrap:wrap;gap:8px;padding:12px 18px;border-top:1px solid rgba(128,128,128,.25)}
 .jsp-foot .jsp-spacer{flex:1}
 .jsp-credit{margin:0;padding:6px 18px 10px;font-size:.75rem;text-align:right;opacity:.65}
-.jsp-credit a{color:inherit;text-decoration:none}
+.jsp-credit a{color:inherit;text-decoration:underline}
 .jsp-btn{font:inherit;cursor:pointer;padding:6px 14px;border-radius:6px;border:1px solid var(--bs-primary,#0d6efd);
   background:transparent;color:var(--bs-primary,#0d6efd)}
 .jsp-btn:hover:not(:disabled){background:var(--bs-primary,#0d6efd);color:#fff}
 .jsp-btn:disabled{opacity:.45;cursor:default}
 .jsp-btn.secondary{border-color:rgba(128,128,128,.6);color:inherit}
 .jsp-btn.secondary:hover:not(:disabled){background:rgba(128,128,128,.2);color:inherit}
-html.jsp-open{overflow:hidden}.jsp-loader-gif{vertical-align:middle;margin-bottom:4px;}
+html.jsp-open{overflow:hidden}
 `;
 
 const view = { root: null, token: 0, hover: null, opener: null, data: null };
@@ -242,21 +249,15 @@ function showMessage(text, isError = false) {
   setButtons(false);
 }
 
-const LOADER_SRC = "assets/img/loading.gif"; // ajusta si tu HTML no está en la raíz
-
 function showLoader() {
   view.hover?.destroy();
   view.hover = null;
 
   const wrapper = el("div", { className: "jsp-msg" });
-  const img = el("img", {
-    src: LOADER_SRC,
-    alt: "",
-    className: "jsp-loader-gif",
-  });
-  const label = el("span", { textContent: " Loading JSesh…" });
-
-  wrapper.append(img, el("br"), el("span", { textContent: "Loading JSesh…" }));
+  const spinner = el("span", { className: "jsp-spinner" });
+  const label = el("span", { textContent: "Loading JSesh…" });
+  const line = el("div", { className: "jsp-loader" }, spinner, label);
+  wrapper.append(line);
   wrapper.setAttribute("role", "status");
   wrapper.setAttribute("aria-live", "polite");
 
@@ -301,8 +302,8 @@ function openModal(subtitle) {
 
 async function show(source, label, subtitle) {
   const token = ++view.token;
-  openModal(subtitle);  showLoader();
-  //showMessage("Loading JSesh…");
+  openModal(subtitle);
+  showLoader();
   try {
     const text = typeof source === "string" ? await fetchText(source) : source.text;
     if (token !== view.token) return;
@@ -378,7 +379,12 @@ function baseName(label) {
 // Downloads
 // ---------------------------------------------------------------------------------------
 function svgFile() {
-  return svgFileText(view.data.svgText); // no <use>: each glyph is a <path name="MdC code">
+  const { parsed, label } = view.data;
+  return exportSvg(view.data.svgText, {
+    mdc: parsed.mdc,
+    structure: config.structure ?? "group", // "flat": one <path> per sign, for CorelDRAW / Inkscape
+    provenance: provenanceFromGly(parsed, { fileName: label }),
+  });
 }
 
 function save(name, content, type) {

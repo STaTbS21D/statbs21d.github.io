@@ -4,9 +4,18 @@
 // Hovering (or tapping) a sign highlights its box and shows a floating label with ONLY the code of
 // that sign. The full MdC text is never shown as a tooltip: prepareSvg() removes the <title> of the
 // on-screen SVG (browsers would show it as a native tooltip).
+//
+// The highlight colour follows the statbs21d.github.io palette (blue), so the on-screen preview and
+// the website look the same.
 
 const STYLE_ID = "mdc-hover-style";
 const SVG_NS = "http://www.w3.org/2000/svg";
+
+// statbs21d palette: the same blue used on statbs21d.github.io for sign highlighting.
+const HIGHLIGHT_FILL = "rgba(13,110,253,0.18)"; // Bootstrap primary @ 18% – subtle, matches the site
+const HIGHLIGHT_STROKE = "#0d6efd";            // Bootstrap primary
+const HIGHLIGHT_STROKE_WIDTH = "0.8";
+
 const CSS = `
 .mdc-tip{position:fixed;z-index:2147483000;pointer-events:none;padding:4px 9px;border-radius:6px;
   background:#23201b;color:#fff;font:600 14px/1.25 ui-monospace,Consolas,monospace;
@@ -75,9 +84,9 @@ export function attachSignHover(container, { getSigns, onChange } = {}) {
     rect.setAttribute("y", sign.y);
     rect.setAttribute("width", sign.width);
     rect.setAttribute("height", sign.height);
-    rect.setAttribute("fill", "rgba(197,120,14,0.28)");
-    rect.setAttribute("stroke", "#c5780e");
-    rect.setAttribute("stroke-width", "0.8");
+    rect.setAttribute("fill", HIGHLIGHT_FILL);
+    rect.setAttribute("stroke", HIGHLIGHT_STROKE);
+    rect.setAttribute("stroke-width", HIGHLIGHT_STROKE_WIDTH);
     rect.setAttribute("pointer-events", "none");
     svg.append(rect);
   }

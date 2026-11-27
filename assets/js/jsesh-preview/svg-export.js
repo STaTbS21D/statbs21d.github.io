@@ -5,8 +5,10 @@
 //    drawing. Here every <use> is replaced by a real copy of the <path>, and the nested
 //    <g transform="..."> wrappers are merged into a single transform on the element itself, so a sign
 //    ends up as ONE element:
-//        <path id="mdc-3-A1" name="A1" data-mdc="A1" ... transform="matrix(...)" d="..." fill="#000000"/>
+//        <path id="A1-3" name="A1" data-mdc="A1" ... transform="matrix(...)" d="..." fill="#000000"/>
 //    The outline ("d") is never modified: the position stays in the transform.
+//    The id form <code>-<sid> matches what STaTbS21D uses for CorelDRAW layer management.
+//  - (the final, annotated file is built by svg-annotate.js, on top of flattenSvg())
 //  - svgToPng(): rasterizes that self-contained SVG to a PNG using a canvas.
 
 const XLINK_NS = "http://www.w3.org/1999/xlink";
@@ -125,13 +127,18 @@ export function flattenSvg(svgText) {
   };
 
   // A sign group with a single drawn element becomes that element, carrying the group's attributes.
+  // The id follows the STaTbS21D convention <code>-<sid>, which is friendlier to CorelDRAW than
+  // mdc-<sid>-<code> and is also what the project asks for in the SVG annotation proposal.
   const mergeSign = (group, matrix) => {
     walk(group, IDENTITY); // collapses inner wrappers; their transforms stay on the leaf elements
     const code = group.getAttribute("data-mdc");
     const leaves = children(group);
-    const index = group.getAttribute("data-mdc-index") ?? String(seq);
-    seq += 1;
-    const id = `mdc-${index}-${(code ?? "").replace(/[^\w-]/g, "") || group.getAttribute("data-mdc-kind") || "sign"}`;
+    const index = Number(group.getAttribute("data-mdc-index") ?? String(seq));
+    if (Number.isFinite(index)) seq = Math.max(seq, index + 1); else seq += 1;
+    const safeCode = (code ?? "").replace(/[^\w-]/g, "") || group.getAttribute("data-mdc-kind") || "sign";
+    // 1-based reading-order sid, consistent with exportSvg().
+    const sid = Number.isFinite(index) ? index + 1 : seq;
+    const id = `${safeCode}-${sid}`;
     if (leaves.length === 1 && leaves[0].localName !== "g") {
       const leaf = leaves[0];
       for (const attr of [...group.attributes]) if (!leaf.hasAttribute(attr.name)) leaf.setAttributeNS(attr.namespaceURI, attr.name, attr.value);
@@ -156,11 +163,6 @@ export function flattenSvg(svgText) {
     if (!defs.children.length) defs.remove();
   }
   return new XMLSerializer().serializeToString(root);
-}
-
-/** Full text of a .svg file ready to open in Inkscape / Corel Draw. */
-export function svgFileText(svgText) {
-  return `<?xml version="1.0" encoding="UTF-8"?>\n${flattenSvg(svgText)}\n`;
 }
 
 /**
