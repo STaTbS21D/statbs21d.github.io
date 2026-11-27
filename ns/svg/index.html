@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STaTbS21D SVG annotation namespace</title>
+<meta name="description" content="Namespace and annotation rules for SVG files produced by JSesh and consumed by STaTbS21D.">
+<style>
+  :root { --fg:#212529; --muted:#6c757d; --bg:#fff; --border:#dee2e6; --accent:#0d6efd; --code:#f8f9fa; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fg:#e9ecef; --muted:#adb5bd; --bg:#16181b; --border:#343a40; --accent:#6ea8fe; --code:#212529; }
+  }
+  body { font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; color:var(--fg); background:var(--bg);
+         max-width:52rem; margin:0 auto; padding:2.5rem 1.25rem 4rem; }
+  h1 { font-size:1.9rem; margin:0 0 .25rem; }
+  h2 { font-size:1.25rem; margin:2.25rem 0 .5rem; padding-bottom:.25rem; border-bottom:1px solid var(--border); }
+  h3 { font-size:1.05rem; margin:1.5rem 0 .35rem; }
+  p, li { color:var(--fg); }
+  .muted { color:var(--muted); }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size:.9em; }
+  code { background:var(--code); padding:.1em .35em; border-radius:4px; }
+  pre { background:var(--code); padding:.9rem 1rem; border-radius:8px; overflow:auto; border:1px solid var(--border); }
+  pre code { background:none; padding:0; }
+  table { border-collapse:collapse; width:100%; margin:.75rem 0 1.25rem; font-size:.95rem; }
+  th, td { text-align:left; padding:.45rem .6rem; border-bottom:1px solid var(--border); vertical-align:top; }
+  th { font-weight:600; }
+  a { color:var(--accent); }
+  .status { display:inline-block; font-size:.75rem; font-weight:600; letter-spacing:.03em; text-transform:uppercase;
+            color:var(--muted); border:1px solid var(--border); border-radius:999px; padding:.15rem .6rem; }
+</style>
+</head>
+<body>
+
+<p class="status">Namespace · stable URI · not a fetchable resource</p>
+<h1>STaTbS21D SVG annotation namespace</h1>
+<p class="muted">
+  Canonical namespace URI: <code>https://statbs21d.github.io/ns/svg</code><br>
+  Prefix: <code>statbs21d:</code> · Layer: project extension on top of the JSesh SVG proposal.
+</p>
+
+<p>
+  This page documents the XML namespace used by the STaTbS21D project to annotate SVG files
+  generated from JSesh <code>.gly</code> sources. The URI is an <strong>identifier</strong>: it is
+  not meant to be downloaded by tools. SVG processors use it to decide which attributes belong to
+  which vocabulary; no network request is performed.
+</p>
+
+<h2>1. Relationship with the JSesh proposal</h2>
+<p>
+  JSesh proposes a core annotation vocabulary under
+  <code>https://jsesh.qenherkhopeshef.org/ns/svg</code> (prefix <code>jsesh:</code>), described in
+  S. Rosmorduc's specification. STaTbS21D <strong>builds on it</strong> and does not replace it:
+</p>
+<ul>
+  <li><code>jsesh:</code> carries what JSesh itself can produce: the MdC text, the canonical Gardiner code of each sign, and (once implemented) the persistent sign identifiers (<code>\sid</code>).</li>
+  <li><code>statbs21d:</code> carries what the project adds: provenance fields, the literal token the transcriber typed when it differs from the canonical code, the line number, rubrum flags, and the JSON sign table.</li>
+</ul>
+
+<h2>2. Elements</h2>
+<table>
+  <thead><tr><th>Element</th><th>Where</th><th>Content</th></tr></thead>
+  <tbody>
+    <tr><td><code>statbs21d:source</code></td><td><code>&lt;metadata&gt;</code></td><td>Name of the source document (e.g. <em>Papyrus Leiden T 3</em>).</td></tr>
+    <tr><td><code>statbs21d:spell</code></td><td><code>&lt;metadata&gt;</code></td><td>Spell identifier (e.g. <em>Book of the Dead spell 25</em>).</td></tr>
+    <tr><td><code>statbs21d:tm</code></td><td><code>&lt;metadata&gt;</code></td><td>Trismegistos number, digits only.</td></tr>
+    <tr><td><code>statbs21d:transcriber</code></td><td><code>&lt;metadata&gt;</code></td><td>Attribution of the transcription (from the <code>+i</code> line of the <code>.gly</code>).</td></tr>
+    <tr><td><code>statbs21d:orientation</code></td><td><code>&lt;metadata&gt;</code></td><td><code>horizontal</code>, <code>horizontal-retrograde</code>, <code>vertical</code>, <code>vertical-retrograde</code>.</td></tr>
+    <tr><td><code>statbs21d:signs</code></td><td><code>&lt;metadata&gt;</code></td><td>JSON sign table (see §5). Attributes: <code>format="application/json"</code>, <code>count</code>.</td></tr>
+  </tbody>
+</table>
+
+<h2>3. Attributes</h2>
+<table>
+  <thead><tr><th>Attribute</th><th>Applies to</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>data-statbs21d-input</code></td><td>sign element</td><td>Literal token as typed in the source <code>.gly</code>, written <strong>only</strong> when it differs from <code>data-jsesh-code</code>.</td></tr>
+    <tr><td><code>data-statbs21d-input-type</code></td><td>sign element</td><td>Always <code>"mnemonic"</code> when present. Future values may be added; unknown values must be ignored.</td></tr>
+    <tr><td><code>data-statbs21d-kind</code></td><td>any drawn element</td><td><code>glyph</code>, <code>philological-mark</code>, or <code>point</code>. Written for every element that carries a sign, so consumers can tell a hieroglyph from a philological mark without parsing the JSON table.</td></tr>
+    <tr><td><code>data-statbs21d-mark</code></td><td>philological marks</td><td>Name of the mark (e.g. <code>begin erasure</code>, <code>end dubious</code>).</td></tr>
+    <tr><td><code>data-statbs21d-line</code></td><td>glyphs</td><td>1-based line number, computed from the vertical position of the sign.</td></tr>
+    <tr><td><code>data-statbs21d-rubrum</code></td><td>any drawn element</td><td><code>"true"</code> when the sign is painted in red. Absence means black.</td></tr>
+  </tbody>
+</table>
+
+<h2>4. Rules</h2>
+<ol>
+  <li><strong>Canonical code in <code>jsesh:</code>.</strong> <code>data-jsesh-code</code> always carries the Gardiner code (e.g. <code>D21</code>, <code>F35</code>), never a mnemonic. Mnemonics go in <code>data-statbs21d-input</code>.</li>
+  <li><strong>Absence is meaningful.</strong> A missing <code>data-jsesh-sid</code> means "this element is not a numbered glyph". There is no placeholder value.</li>
+  <li><strong>Multi-word values are space-separated.</strong> Never comma-separated. Therefore <code>[data-jsesh-type~="det"]</code> (and the equivalent for any project attribute) is the canonical selector for "contains the word <em>det</em>".</li>
+  <li><strong><code>sid</code> is a <code>data-*</code> attribute, never an XML <code>id</code>.</strong> Two SVGs in one page, or in one Inkscape drawing, must not clash. In the flattened, editor-friendly form the XML <code>id</code> follows <code>&lt;mdc-code&gt;-&lt;sid&gt;</code> (e.g. <code>D21-8</code>), as required by CorelDRAW for layer/object management.</li>
+  <li><strong>Robustness under editors.</strong> CorelDRAW drops <code>&lt;metadata&gt;</code> on re-export; Inkscape's "Optimized SVG" may too. The <code>data-*</code> attributes on the sign elements are therefore the primary source of truth; <code>&lt;metadata&gt;</code> is a convenience for consumers that keep it.</li>
+</ol>
+
+<h2>5. JSON sign table</h2>
+<p>
+  The optional <code>&lt;statbs21d:signs&gt;</code> element carries a JSON object with one entry per
+  sign, in reading order. Fields: <code>index</code>, <code>code</code>, <code>input</code>,
+  <code>kind</code>, <code>known</code>, <code>x</code>, <code>y</code>, <code>width</code>,
+  <code>height</code>, plus optional <code>mark</code>, <code>special</code>, <code>angle</code>,
+  <code>reversed</code>, <code>red</code>, <code>line</code>, <code>sid</code>,
+  <code>rubrum</code>. Top-level keys: <code>version</code>, <code>signCount</code>,
+  <code>glyphCount</code>, <code>signs</code>.
+</p>
+<p class="muted">
+  Current format version: <code>3</code>. Consumers must ignore unknown fields and must not rely on
+  the presence of the JSON table (it is optional).
+</p>
+
+<h2>6. Example</h2>
+<pre><code>&lt;svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:jsesh="https://jsesh.qenherkhopeshef.org/ns/svg"
+     xmlns:statbs21d="https://statbs21d.github.io/ns/svg" ...&gt;
+  &lt;metadata&gt;
+    &lt;jsesh:mdc&gt;ra:nfr&lt;/jsesh:mdc&gt;
+    &lt;statbs21d:source&gt;Papyrus Leiden T 3&lt;/statbs21d:source&gt;
+    &lt;statbs21d:spell&gt;Book of the Dead spell 25&lt;/statbs21d:spell&gt;
+    &lt;statbs21d:orientation&gt;horizontal-retrograde&lt;/statbs21d:orientation&gt;
+    &lt;statbs21d:signs format="application/json" count="2"&gt;{ … }&lt;/statbs21d:signs&gt;
+  &lt;/metadata&gt;
+  &lt;g data-jsesh-code="D21" data-jsesh-sid="1"
+     data-statbs21d-input="ra" data-statbs21d-input-type="mnemonic"
+     data-statbs21d-kind="glyph" data-statbs21d-line="1"&gt;
+    &lt;path d="…" transform="…"/&gt;
+  &lt;/g&gt;
+  &lt;path data-statbs21d-kind="philological-mark"
+        data-statbs21d-mark="begin dubious" d="…"/&gt;
+&lt;/svg&gt;</code></pre>
+
+<h2>7. Status and credits</h2>
+<p>
+  The <code>jsesh:</code> vocabulary is being standardized by Serge Rosmorduc
+  (<a href="https://jsesh.qenherkhopeshef.org/" target="_blank" rel="noopener">JSesh</a>).
+  The <code>statbs21d:</code> layer is maintained by Ivan Rodríguez López
+  (STaTbS21D Project coordinator). The namespace URI is stable; element and attribute names are
+  not expected to change, but new optional attributes may be added. Consumers must ignore
+  unknown attributes.
+</p>
+
+<footer class="muted" style="margin-top:3rem; font-size:.85rem;">
+  <p>
+    <a href="https://statbs21d.github.io/">STaTbS21D</a> ·
+    <a href="https://github.com/statbs21d">GitHub</a> ·
+    Namespace <code>https://statbs21d.github.io/ns/svg</code>
+  </p>
+</footer>
+
+</body>
+</html>
