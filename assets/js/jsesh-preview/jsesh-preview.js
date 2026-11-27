@@ -249,15 +249,21 @@ function showMessage(text, isError = false) {
   setButtons(false);
 }
 
+const LOADER_SRC = "assets/img/loading.gif"; // ajusta si tu HTML no está en la raíz
+
 function showLoader() {
   view.hover?.destroy();
   view.hover = null;
 
   const wrapper = el("div", { className: "jsp-msg" });
-  const spinner = el("span", { className: "jsp-spinner" });
-  const label = el("span", { textContent: "Loading JSesh…" });
-  const line = el("div", { className: "jsp-loader" }, spinner, label);
-  wrapper.append(line);
+  const img = el("img", {
+    src: LOADER_SRC,
+    alt: "",
+    className: "jsp-loader-gif",
+  });
+  const label = el("span", { textContent: " Loading JSesh…" });
+
+  wrapper.append(img, el("br"), el("span", { textContent: "Loading JSesh…" }));
   wrapper.setAttribute("role", "status");
   wrapper.setAttribute("aria-live", "polite");
 
